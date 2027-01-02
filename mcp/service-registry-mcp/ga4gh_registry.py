@@ -21,6 +21,9 @@ from typing import Any
 import httpx
 from mcp.server.mcpserver import MCPServer
 
+import ipaddress
+from urllib.parse import urlparse
+
 mcp = MCPServer("ga4gh-service-registry")
 
 DEFAULT_REGISTRY_URL = "https://registry.ga4gh.org/v1"
@@ -221,11 +224,109 @@ def classify_error(error : Exception , endpoint : str) -> ToolError:
         retryable=True,
         details={"endpoint" : endpoint , "exception" : type(error).__name__}
         
-    )    
+    ) 
 
+def evaluate_policy(
 
+    base_url: str,
+    service_id: str | None = None,
+    allowed_hosts: set[str] | None = None,
 
+) -> PolicyResult:
 
+    # 1. Invalid Url
+
+    if not isinstance(base_url, str) or not base_url.strip():
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INVALID_URL,
+            message="Registry url should be a string and non empty"
+        )
+
+    try:
+        parsed = urlparse(base_url.strip())
+        port = parsed.port
+
+    except ValueError:
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INVALID_URL,
+            message="Invalid registry url format"
+        )
+
+    if not parsed.scheme:
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INVALID_URL,
+            message="Registry url is missing a scheme"
+        )
+
+    # 2. Insecure Scheme
+
+    if parsed.scheme.lower() != "https" :
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INSECURE_SCHEME,
+            message="Only https registry urls are allowed"
+        )
+
+    
+    if not parsed.hostname:
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INVALID_URL,
+            message="Hostname is missing in registry url"
+        )
+
+    host = parsed.hostname.lower().rstrip(".")
+
+    # 3. Private networks
+
+    if host == "localhost" or host.endswith((".localhost",".local")):
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.PRIVATE_NETWORK_BLOCKED,
+            message="Localhost or local registry host is not allowed"
+        )
+
+    
+    try:
+
+        ip = ipaddress.ip_address(host)        
+
+    except ValueError:
+
+        ip = None
+
+    if ip is not None and not ip.is_global:
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.PRIVATE_NETWORK_BLOCKED,
+            message = "Non-public IP addresses are not allowed"
+        )    
+
+    if service_id is not None and not service_id.strip():
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.INVALID_SERVICE_ID,
+            message = "Invalid service id"
+        )
+
+    return PolicyResult(
+        decision = PolicyDecision.ALLOW,
+        code = PolicyEvaluation.POLICY_OK,
+        message = "Request allowed"
+    )
+
+     
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
