@@ -45,6 +45,41 @@ class ErrorType(str , Enum):
     PARSE = "ParseError"
     UPSTREAM = "UpstreamError"
 
+class PolicyDecision(str, Enum):
+
+    ALLOW = "allow"
+    DENY = "deny"
+
+class PolicyEvaluation(str, Enum):
+
+    """Policy Reason Codes"""
+
+    POLICY_OK = "POLICY_OK"
+    INVALID_URL = "INVALID_URL"
+    INSECURE_SCHEME = "INSECURE_SCHEME"
+    PRIVATE_NETWORK_BLOCKED = "PRIVATE_NETWORK_BLOCKED"
+    HOST_NOT_ALLOWED = "HOST_NOT_ALLOWED"
+    INVALID_SERVICE_ID = "INVALID_SERVICE_ID"
+
+@dataclass(frozen=True)
+class PolicyResult:    
+    decision: PolicyDecision
+    code: PolicyEvaluation
+    message: str
+
+    def to_dict(self) -> dict[str, Any]:
+
+        payload: dict[str, Any] = {
+
+            "decision": self.decision.value,
+            "reason": {
+                "code": self.code.value,
+                "message": self.message,
+            },
+        }
+
+        return payload
+    
 
 @dataclass(frozen=True)
 class ToolError:
