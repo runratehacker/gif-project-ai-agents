@@ -1,0 +1,8 @@
+{
+  "allowed_hosts": [
+    "registry.ga4gh.org",
+    "beacon-network.org",
+    "registry-beacon.rahtiapp.fi",
+    "ga4gh-service-registry.mss.ng"
+  ]
+}

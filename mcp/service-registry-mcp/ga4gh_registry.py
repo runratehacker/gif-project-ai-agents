@@ -24,11 +24,41 @@ from mcp.server.mcpserver import MCPServer
 import ipaddress
 from urllib.parse import urlparse
 
+import os
+from pathlib import Path
+
 mcp = MCPServer("ga4gh-service-registry")
 
 DEFAULT_REGISTRY_URL = "https://registry.ga4gh.org/v1"
 USER_AGENT = "ga4gh-service-registry-mcp/1.0"
 TIMEOUT_SECONDS = 30.0
+
+DEFAULT_ALLOWED_HOSTS_FILE = Path(__file__).parent / "allowed_hosts.json"
+
+# Fetchs the allowed host list
+
+def load_allowed_hosts(path: Path | None = None) -> set[str]:
+
+    if path is None:
+
+        path = os.environ.get("GA4GH_ALLOWED_HOSTS_FILE") or DEFAULT_ALLOWED_HOSTS_FILE
+
+    with open(path, encoding="utf-8") as f:        
+        data = json.load(f)
+
+    hosts = set()
+
+    for host in data.get("allowed_hosts", []):
+        
+        clean_host = host.strip().lower().rstrip(".")
+
+        if clean_host:
+            hosts.add(clean_host)
+
+    return hosts
+
+
+ALLOWED_HOSTS = load_allowed_hosts()
 
 
 class ErrorType(str , Enum):
@@ -310,7 +340,18 @@ def evaluate_policy(
             decision = PolicyDecision.DENY,
             code = PolicyEvaluation.PRIVATE_NETWORK_BLOCKED,
             message = "Non-public IP addresses are not allowed"
-        )    
+        ) 
+
+    if allowed_hosts is None:
+        allowed_hosts = ALLOWED_HOSTS
+
+    if host not in allowed_hosts:
+
+        return PolicyResult(
+            decision = PolicyDecision.DENY,
+            code = PolicyEvaluation.HOST_NOT_ALLOWED,
+            message = f"Host {host} is not in the allowed hosts list"
+        )   
 
     if service_id is not None and not service_id.strip():
 
