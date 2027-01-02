@@ -477,6 +477,25 @@ async def list_services(service_type: str | None = None, registry_url: str | Non
     query = {"operation": "getServices", "registry_url": base_url, "service_type": service_type}
     start = _now()
 
+    policy_result = evaluate_policy(base_url)
+
+    if policy_result.decision == PolicyDecision.DENY:
+
+        return _dumps(_envelope(
+
+        data=None,
+        endpoint=endpoint,
+        source_version=None,
+        request_id=request_id,
+        start=start,
+        end=_now(),
+        decision="deny",
+        reason_code=policy_result.code,
+        reason_message=policy_result.message,
+        query=query,
+
+    ))
+
     payload, error = await _fetch(endpoint)
     source_version = await _registry_spec_version(base_url)
     if error is not None:
@@ -516,6 +535,25 @@ async def get_service(service_id: str, registry_url: str | None = None) -> str:
     query = {"operation": "getServiceById", "registry_url": base_url, "service_id": service_id}
     start = _now()
 
+    policy_result = evaluate_policy(base_url,service_id)
+
+    if policy_result.decision == PolicyDecision.DENY:
+
+        return _dumps(_envelope(
+
+        data=None,
+        endpoint=endpoint,
+        source_version=None,
+        request_id=request_id,
+        start=start,
+        end=_now(),
+        decision="deny",
+        reason_code=policy_result.code,
+        reason_message=policy_result.message,
+        query=query,
+
+    ))
+
     payload, error = await _fetch(endpoint)
     source_version = await _registry_spec_version(base_url)
     if error is not None:
@@ -549,6 +587,25 @@ async def list_service_types(registry_url: str | None = None) -> str:
     request_id = f"req-{uuid.uuid4().hex[:12]}"
     query = {"operation": "getServiceTypes", "registry_url": base_url}
     start = _now()
+
+    policy_result = evaluate_policy(base_url)
+
+    if policy_result.decision == PolicyDecision.DENY:
+
+        return _dumps(_envelope(
+
+        data=None,
+        endpoint=endpoint,
+        source_version=None,
+        request_id=request_id,
+        start=start,
+        end=_now(),
+        decision="deny",
+        reason_code=policy_result.code,
+        reason_message=policy_result.message,
+        query=query,
+
+    ))
 
     payload, error = await _fetch(endpoint)
     source_version = await _registry_spec_version(base_url)
@@ -584,6 +641,25 @@ async def get_registry_info(registry_url: str | None = None) -> str:
     request_id = f"req-{uuid.uuid4().hex[:12]}"
     query = {"operation": "getServiceInfo", "registry_url": base_url}
     start = _now()
+
+    policy_result = evaluate_policy(base_url)
+
+    if policy_result.decision == PolicyDecision.DENY:
+
+        return _dumps(_envelope(
+
+        data=None,
+        endpoint=endpoint,
+        source_version=None,
+        request_id=request_id,
+        start=start,
+        end=_now(),
+        decision="deny",
+        reason_code=policy_result.code,
+        reason_message=policy_result.message,
+        query=query,
+
+    ))
 
     payload, error = await _fetch(endpoint)
     source_version = _spec_version(payload) if error is None else None
